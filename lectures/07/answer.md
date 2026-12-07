@@ -4,16 +4,16 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
 
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の `cloudfront_distribution_id`：`ELEXAT8IE6D3`
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目に相当するステータス）：`HTTP 401`。CloudFront の画面自体は `HTTP 200`。
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
@@ -26,10 +26,10 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+- どこまで進んだか：基礎の途中。デプロイと未認証時の検証まで。認証後の応答確認と発展課題の実機検証は未完了。
+- やったこと：講座で割り当てられた AWS アカウントの `us-east-1` に Terraform でデプロイした。設定モデルは `us.amazon.nova-lite-v1:0`。講座アカウントからの Bedrock 直接呼び出しは日次トークン上限の `ThrottlingException`。これはチャットアプリ経由の結果ではなく、アプリで案内されている共有 Bedrock への切り替えも未確認。
+- 基礎の記録：画面は公開されるが、チャットは招待済みユーザーが Cognito にログインした場合に限られ、自己登録はない。画面は S3 + CloudFront、チャット API は JWT を検証する API Gateway と Lambda、推論は Bedrock、実行ログは CloudWatch Logs。Terraform の state は別の非公開 S3 バケット。月2万リクエスト、各入力500・出力200トークンと仮定すると Nova Lite の推論費は `10 × 0.06 + 4 × 0.24 = 1.56 USD/月`（[AWS の料金例](https://aws.amazon.com/tw/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/)、付帯費用を除く仮定値。アプリの実測値ではない）。
+- AI ツールを使った箇所と、自分で確かめた範囲：本人が講座 AWS の認証を行った。コマンド操作、AWS の出力・HTTP ステータスの確認、記録の下書きは AI が支援した。本人によるアプリへのログインや応答の確認はこの記録に含まない。
 - 気づき・疑問：
 
 ### 実装 の記録
@@ -74,6 +74,6 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
+- 片付けの状況：後で行う（認証後の動作確認を済ませ、講座用アプリの利用が終わってから）。削除コマンドは未実行。
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
