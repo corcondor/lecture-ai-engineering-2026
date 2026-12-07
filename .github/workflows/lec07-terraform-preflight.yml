@@ -1,0 +1,34 @@
+name: Lecture 7 Terraform provider preflight
+on:
+  push:
+    branches: [ci/lec07-terraform-preflight]
+permissions:
+  contents: read
+jobs:
+  terraform-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and verify exact Terraform release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://releases.hashicorp.com/terraform/1.17.2
+          curl -fsSLO "$base/terraform_1.17.2_linux_amd64.zip"
+          curl -fsSLO "$base/terraform_1.17.2_SHA256SUMS"
+          grep 'terraform_1.17.2_linux_amd64.zip$' terraform_1.17.2_SHA256SUMS | sha256sum -c
+          unzip -q terraform_1.17.2_linux_amd64.zip terraform
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Initialize locked providers and validate without AWS
+        working-directory: simplechat/terraform
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
+          TF_IN_AUTOMATION: 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          terraform init -backend=false -lockfile=readonly -input=false -no-color
+          terraform fmt -check
+          terraform validate -no-color
