@@ -26,7 +26,7 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎の途中。デプロイと未認証時の検証まで。認証後の応答確認と発展課題の実機検証は未完了。
+- どこまで進んだか：講座 AWS にデプロイし、「実装」の設定変更・再デプロイ・同一質問での比較・切り戻しまで実機で確認。ブラウザでの初回ログイン後の通し試験は未実施。
 - やったこと：講座で割り当てられた AWS アカウントの `us-east-1` に Terraform でデプロイした。設定モデルは `us.amazon.nova-lite-v1:0`。講座アカウントからの Bedrock 直接呼び出しは日次トークン上限の `ThrottlingException`。これはチャットアプリ経由の結果ではなく、デプロイ済みの Lambda を使った共有 Bedrock 側の結果は下記。
 - 基礎の記録：画面は公開されるが、チャットは招待済みユーザーが Cognito にログインした場合に限られ、自己登録はない。画面は S3 + CloudFront、チャット API は JWT を検証する API Gateway と Lambda、推論は Bedrock、実行ログは CloudWatch Logs。Terraform の state は別の非公開 S3 バケット。月2万リクエスト、各入力500・出力200トークンと仮定すると Nova Lite の推論費は `10 × 0.06 + 4 × 0.24 = 1.56 USD/月`（[AWS の料金例](https://aws.amazon.com/tw/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/)、付帯費用を除く仮定値。アプリの実測値ではない）。
 - AI ツールを使った箇所と、自分で確かめた範囲：本人が講座 AWS の認証を行った。コマンド操作、AWS の出力・HTTP ステータスの確認、記録の下書きは AI が支援した。本人によるアプリへのログインや応答の確認はこの記録に含まない。
@@ -36,10 +36,10 @@
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：`simplechat/lambda/index.py` の Bedrock `inferenceConfig.maxTokens` を 512 から 16 に変更した。短い上限が回答の完結性と出力トークン数に与える影響を、モデル・入力・会話履歴を固定して確認するため。
+- plan の差分：変更前の `terraform plan` は差分なし。変更時は `Plan: 0 to add, 1 to change, 0 to destroy.`。`aws_lambda_function.chat` の `source_code_hash` だけが設定上変わる in-place 更新。apply は `0 added, 1 changed, 0 destroyed`。
+- 変更の前後の結果：`Explain what a binary search is in three short sentences, with a concrete example.` を同じ空の会話履歴で、講座 IAM から同じ Lambda へ直接送った。変更前は HTTP 200・入力16・出力93・`end_turn`・5,533.21 ms。変更後も HTTP 200・入力16だが、出力16・`max_tokens`・4,439.10 msで、例を含む前に文が途切れた。単発のため速度改善は断定しない。
+- 戻し方と結果：元の `index.py` を復元し、新しい保存済み plan を検査して apply（再び `0 to add, 1 to change, 0 to destroy`）。AWS で元の Lambda コードのハッシュと上限512への復元を確認。同じ質問は HTTP 200・入力16・出力92・`end_turn`・5,363.13 ms。生成には揺らぎがあるので、93への一致ではなく設定・コードと停止理由の復元で判定した。
 
 ### 発展1 の記録
 
