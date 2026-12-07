@@ -2,6 +2,7 @@
   "name": "AIE2026",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {},
     // 第3回の Pi デモ・発展課題用（第7回は simplechat の画面のビルドにも使う）
     "ghcr.io/devcontainers/features/node:1": { "version": "lts" },
     // 第7回: AWS へのデプロイ（Terraform と AWS CLI）
