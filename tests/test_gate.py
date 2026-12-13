@@ -94,3 +94,24 @@ def test_regression_cases_are_well_formed():
         assert c["question"].strip()
         assert isinstance(c["expect_lecture"], int) and 1 <= c["expect_lecture"] <= 13
     json.dumps(cases, ensure_ascii=False)
+
+
+def test_case_rejects_unretrieved_citation(monkeypatch):
+    monkeypatch.setattr("app.retrieval.search", lambda *args, **kwargs: [HIT])
+    r = gate.run_case(agent_module.agent, CASE, fake_model("固定します（第2回・PDF p.99）"))
+    assert r["retrieved"] == [(2, 52)]
+    assert all(v for k, v in r["checks"].items() if k != "cited_pages_retrieved")
+    assert not r["checks"]["cited_pages_retrieved"]
+    assert not r["passed"]
+
+
+def test_all_cited_pages_must_match_lecture_and_page():
+    answer = "第2回・PDF p.51, p.52 と第3回・PDF p.8を参照。"
+    for pages, expected in [
+        ({(2, 51), (2, 52), (3, 8)}, True),
+        ({(2, 51), (3, 52), (3, 8)}, False),
+        ({(2, 51), (2, 52), (2, 8)}, False),
+        ({(2, 52), (3, 8)}, False),
+    ]:
+        checks = gate.check_answer(answer, ["search_materials"], [], 2, pages)
+        assert checks["cited_pages_retrieved"] is expected
